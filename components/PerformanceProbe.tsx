@@ -1,0 +1,5 @@
+'use client';
+import {useEffect,useRef} from 'react';
+import {useFrame} from '@react-three/fiber';
+/** Opt-in diagnostics, no UI or React frame updates: ?profile=1. */
+export default function PerformanceProbe(){const commits=useRef(0);useEffect(()=>{commits.current++;});const frames=useRef<number[]>([]),elapsed=useRef(0);useFrame(({gl,scene},dt)=>{if(!location.search.includes('profile=1'))return;frames.current.push(dt*1000);elapsed.current+=dt;if(elapsed.current<2)return;const materials=new Set();scene.traverse(object=>{if('material' in object){const m=object.material;for(const item of Array.isArray(m)?m:[m])materials.add(item);}});const sorted=frames.current.sort((a,b)=>a-b);gl.domElement.dataset.profile=JSON.stringify({materials:materials.size,reactCommits:commits.current,medianMs:sorted[Math.floor(sorted.length/2)],p95Ms:sorted[Math.floor(sorted.length*.95)],calls:gl.info.render.calls,triangles:gl.info.render.triangles,geometries:gl.info.memory.geometries,textures:gl.info.memory.textures,programs:gl.info.programs?.length,dpr:gl.getPixelRatio(),frames:sorted.length});frames.current=[];elapsed.current=0;});return null;}

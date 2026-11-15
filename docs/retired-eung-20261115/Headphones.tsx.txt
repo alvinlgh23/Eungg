@@ -1,0 +1,16 @@
+import {memo} from 'react';
+import {TorusGeometry} from 'three';
+import Fabric from './Fabric';
+import {Text} from '@react-three/drei';
+// Plump fabric ear cushions (soft fleece) where the cups meet the head shell.
+const padGeometry=new TorusGeometry(.29,.082,12,40);
+import {Pebble} from './Shapes';
+/**
+ * band=false tucks the headband away (under MOMO's beanie). `fit` seats the cups on a wider head
+ * without fattening them: the cushion's inner face sits at x = ±inner and the cup is `depth`
+ * as thick, so they read as flat padded discs hugging the sides (concept sheet).
+ */
+export default memo(function Headphones({band=true,bandLift=1,fit}:{band?:boolean;bandLift?:number;fit?:{inner:number;depth:number}}){
+ const cup=(s:number)=>fit?{position:[s*(fit.inner-.798*fit.depth),0,0] as [number,number,number],scale:[fit.depth,1,1] as [number,number,number]}:{};
+ const reach=fit?(fit.inner+.142*fit.depth)/1.02:1;
+ return <group name="Headphones">{[-1,1].map(s=><group key={s} {...cup(s)}><mesh geometry={padGeometry} dispose={null} position={[s*.88,-.12,.035]} rotation={[0,Math.PI/2,0]} scale={[1.12,1,1]}><Fabric color="#6c6772" kind="plush" sheen="#a9a2b4"/></mesh><mesh position={[s*1.03,-.12,.3]} scale={[.23,.45,.28]}><sphereGeometry args={[1,12,8]}/><meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false}/></mesh><Pebble position={[s*.94,-.12,.015]} scale={[.25,.44,.38]} color="#857c88"/><Pebble position={[s*1.075,-.12,.045]} scale={[.14,.35,.31]} color="#e6d9ca"/><Text font="/fonts/nunito-sans-600.ttf" position={[s*1.218,-.12,.05]} rotation={[0,s*Math.PI/2,0]} fontSize={.2} color="#77707d" anchorX="center" anchorY="middle">e.</Text></group>)}{band&&<mesh position={[0,.01,-.08]} scale={[reach,bandLift,1]}><torusGeometry args={[1.02,.09,12,64,Math.PI]}/><meshStandardMaterial color="#777180" roughness={.8}/></mesh>}</group>;});

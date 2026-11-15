@@ -1,0 +1,32 @@
+import {smin,smax,ellipsoid,type Vec} from './sdf';
+import {momoSDF,MOMO_POSE} from './momo';
+/**
+ * Beanbag sculpt in room coordinates (floor at y = -0.2). MOMO sits IN it, not inside it:
+ * a low seat cushion compressed around MOMO's actual body (carved from momoSDF with a small
+ * gap), a back slope that supports it, a backrest, low side wings and a front lip. The carve
+ * keeps extra clearance for MOMO's small sway/turn range, so idle motion never clips.
+ */
+export const FLOOR=-.2;
+const lean=MOMO_POSE.lean,cl=Math.cos(lean),sl=Math.sin(lean);
+/** Room -> MOMO body frame (inverse of the body group's translation and X rotation). */
+export function toBody(x:number,y:number,z:number):Vec{const py=y-MOMO_POSE.y;return [x,py*cl+z*sl,-py*sl+z*cl];}
+/** MOMO (body + four limbs) in room coordinates (the AO occluder too). */
+export function momoInRoom(x:number,y:number,z:number){const [bx,by,bz]=toBody(x,y,z);return momoSDF(bx,by,bz);}
+export function beanbagSDF(x:number,y:number,z:number){
+ // Sized for MOMO: a tall backrest that cradles the body, wings that hug its sides.
+ const seat=ellipsoid(x,y,z,[.1,-.04,-.3],[1.8,.36,1.35]);
+ const backSlope=ellipsoid(x,y,z,[.12,.36,-.86],[1.5,.76,.6]);
+ const backrest=ellipsoid(x,y,z,[.14,.95,-1.3],[1.6,1.05,.58]);
+ let d=smin(smin(seat,backSlope,.3),backrest,.38);
+ // Low side wings set back, so MOMO's rear limbs rest visibly on the seat beside it.
+ for(const s of [-1,1])d=smin(d,ellipsoid(x,y,z,[.12+s*1.38,.25,-.85],[.5,.5,.7]),.35);
+ d=smin(d,ellipsoid(x,y,z,[.08,-.06,.62],[1.15,.22,.48]),.28);
+ // Fabric folds: shallow creases radiating from where MOMO presses into the seat, fading out
+ // toward the floor and the rim (kept shallow so the field stays a valid distance bound).
+ const fx=x-.05,fz=z-.05,fr=Math.hypot(fx,fz),fa=Math.atan2(fz,fx);
+ d+=.013*Math.sin(fa*7+Math.sin(fr*3.1)*1.2)*Math.min(1,Math.max(0,(fr-.55)/.35))*Math.min(1,Math.max(0,(y+.05)/.3));
+ // Compression: carve MOMO with a soft rolled edge (gap covers its sway range).
+ d=smax(d,-(momoInRoom(x,y,z)-.035),.12);
+ // Flat contact with the floor.
+ return smax(d,FLOOR-y,.05);
+}

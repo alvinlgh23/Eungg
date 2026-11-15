@@ -1,0 +1,34 @@
+'use client';
+import {useEffect,useRef} from 'react';
+import {useFrame} from '@react-three/fiber';
+import Beanie from './Beanie';
+import {CharacterHead,CharacterBody} from './character/CharacterModel';
+import {SculptedHead,SculptedBody,BakedBoundary,FACE_LAYOUT} from './character/SculptedModel';
+import {EUNG_POSE} from '@/character/eung';
+import Headphones from './Headphones';
+import {objectEvents,type ObjectHandler} from './interaction';
+import {ambientGaze} from '@/character/ambient';
+import * as THREE from 'three';
+import Face from './Face';
+import ExpressiveFace from './character/ExpressiveFace';
+import {reactionLead} from '@/character/motion';
+import SpatialSpeech,{type Speech,type SpeechTarget} from './SpatialSpeech';
+import {expressions,blend} from '@/character/expressions';
+import {Pebble,Shell} from './Shapes';
+import type {Mood,Phase} from '@/character/state';
+export default function Eung({phase,mood,speech,speechTarget,hat,headphones,reduced,onObject,activity,attention,candidate=true,sculpted=true}:{candidate?:boolean;sculpted?:boolean;phase:Phase;mood:Mood;speech:Speech;speechTarget:SpeechTarget;hat:boolean;headphones:boolean;reduced:boolean;onObject:ObjectHandler;activity:number;attention:number}){
+ const gaze=useRef(0),reactionTime=useRef(2);useEffect(()=>{reactionTime.current=0;},[activity]);
+ const idleTime=useRef(0),seed=useRef(.5);useEffect(()=>{seed.current=Math.random();},[]);useEffect(()=>{idleTime.current=0;},[activity,phase]);
+ const body=useRef<THREE.Group>(null),head=useRef<THREE.Group>(null);
+ useFrame(({clock,pointer},delta)=>{const t=clock.elapsedTime;reactionTime.current+=delta;idleTime.current+=delta;const glance=reduced?0:phase==='idle'?ambientGaze(idleTime.current,seed.current):attention;gaze.current=glance;const asleep=['sleep','rest','doze','drowsy'].includes(phase);const pose=expressions[mood];const tracking=!asleep&&!['one-eye','hello'].includes(phase);const ease=(a:number,b:number)=>reduced?b:blend(a,b,delta,phase==='recover'?1:pose.duration);if(body.current){body.current.position.y=EUNG_POSE.y+(reduced?0:Math.sin(t*1.35)*(asleep?.007:.014));body.current.rotation.x=ease(body.current.rotation.x,asleep?-.33:mood==='excited'?-.16:mood==='surprised'?-.18:EUNG_POSE.lean);}if(head.current){head.current.rotation.y=ease(head.current.rotation.y,tracking&&!reduced?(pointer.x*.2+glance)*(candidate?reactionLead(reactionTime.current,'head',reduced):1)+(mood==='side-eye'?.12:0):0);head.current.rotation.x=ease(head.current.rotation.x,asleep?.16:mood==='curious'?-.035:tracking&&!reduced?-pointer.y*.08:0);head.current.rotation.z=ease(head.current.rotation.z,pose.tilt-.15+(!reduced&&phase==='idle'&&t%23>21?Math.sin((t%23-21)*Math.PI)*.025:0));}});
+ return <group name="Eung" ref={body} {...objectEvents('eung',onObject)} position={[0,0,0]}>
+ {candidate?(sculpted?<BakedBoundary fallback={<CharacterBody/>}><SculptedBody/></BakedBoundary>:<CharacterBody/>):<><Pebble position={[0,.48,.2]} scale={[.65,.5,.5]}/>
+ {[-1,1].map(s=><group key={s}><Pebble position={[s*.48,.37,.9]} scale={[.44,.4,.48]} rotation={[.1,0,s*-.18]}/><Pebble position={[s*.66,.48,.32]} scale={[.25,.32,.28]} rotation={[.35,0,s*.4]}/></group>)}</>}
+ <group name="Head" ref={head} position={[.12,1.25,-.06]}>
+ {candidate?(sculpted?<BakedBoundary fallback={<CharacterHead/>}><SculptedHead/></BakedBoundary>:<CharacterHead/>):<><Shell scale={[.99,.79,.63]}/>
+ <Shell position={[0,.045,.49]} scale={[.81,.52,.2]} color="#b6a0dc"/></>}
+ {candidate?<ExpressiveFace {...{mood,phase,reduced,gaze}} reactionAge={reactionTime} layout={sculpted?FACE_LAYOUT:undefined}/>:<Face {...{mood,phase,reduced}} gaze={gaze}/>}<SpatialSpeech speech={speech} target={speechTarget}/>
+ {headphones&&<group {...objectEvents('headphones',onObject)}><Headphones/></group>}
+ {hat&&<group {...objectEvents('beanie',onObject)}><Beanie/></group>}
+ </group></group>;
+}

@@ -1,0 +1,8 @@
+export const languages = {EN:'English','zh-CN':'简体中文','zh-TW':'繁體中文',JA:'日本語',KO:'한국어'};
+export type Language=keyof typeof languages;
+export const dialogue:Record<Language,{day:string;night:string;tap:string;sleep:string;wake:string;idle:string}>={
+EN:{day:'oh. you’re here. take your time.',night:'still up? yeah. same.',tap:'that was a lot of effort.',sleep:'five more minutes. probably.',wake:'okay. i’m up. technically.',idle:'nothing to do. stay a little.'},
+'zh-CN':{day:'哦，你来了。慢慢来。',night:'还没睡？我也是。',tap:'这一下，可真有精神。',sleep:'再睡五分钟。大概。',wake:'好吧。算是醒了。',idle:'没什么事。待一会儿吧。'},
+'zh-TW':{day:'喔，你來了。慢慢來。',night:'還沒睡？我也是。',tap:'這一下，可真有精神。',sleep:'再睡五分鐘。大概。',wake:'好吧。算是醒了。',idle:'沒什麼事。待一會兒吧。'},
+JA:{day:'あ、来たんだ。ゆっくりして。',night:'まだ起きてるの？こっちも。',tap:'ずいぶん元気だね。',sleep:'あと5分。たぶん。',wake:'うん。いちおう起きた。',idle:'何もないけど。もう少しいて。'},
+KO:{day:'응. 왔네. 천천히 쉬어.',night:'아직 안 자? 나도.',tap:'꽤 열심히 누르네.',sleep:'5분만 더. 아마도.',wake:'응. 일어났어. 일단은.',idle:'할 일 없어. 조금만 있다 가.'}};

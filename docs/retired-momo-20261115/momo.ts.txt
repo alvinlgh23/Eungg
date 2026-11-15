@@ -1,0 +1,67 @@
+import {smin,smax,ellipsoid,roundCone,type Vec} from './sdf';
+/**
+ * MOMO, the EUNGG mascot (Character Refinement 1.3): an octopus-inspired plush cartoon creature.
+ * One large rounded head (the dominant shape, carrying face, beanie and headphones), a compact
+ * body beneath it, and exactly FOUR short, soft, tentacle-like limbs: two front, two rear.
+ * No humanoid anatomy, no extra tentacles, no suckers. Each limb's root is grown out of the body
+ * (seamless), and its rounded tip is a separate mesh on a pivot so it can move later.
+ * Frame: +Y up, +Z faces the visitor, flat sitting base at y = MOMO_BASE. Pure functions only;
+ * baked offline into public/models/characters.glb (scripts/bake-characters.mts).
+ */
+export const MOMO_BASE=-.12;
+/** Resting placement in the room (body pivot height, slight backward lean into the beanbag). */
+export const MOMO_POSE={y:.2,lean:-.06};
+/** Face on the front of the head (x, y in the body frame; z is found on the surface). */
+export const MOMO_FACE={eyeX:.4,eyeY:1.02,mouthY:.85,eye:[.5,.36] as [number,number],mouth:[.14,.1] as [number,number]};
+/** Head and body volumes (also used by tests). The head is broader than the body. */
+export const MOMO_HEAD={c:[0,.95,0] as Vec,r:[1.1,.8,.92] as Vec};
+export const MOMO_TRUNK={c:[0,.3,0] as Vec,r:[.72,.42,.62] as Vec};
+/**
+ * The four limbs: root pivot on the body surface and heading (yaw about +Y; local +Z points along
+ * the limb). Front pair reach forward from the lower-front sides; rear pair spread sideways-back
+ * from the lower-rear sides and support the sitting pose.
+ */
+export type Limb={pivot:Vec;yaw:number;front:boolean;root:number};
+export const MOMO_LIMBS:Limb[]=[
+ {pivot:[-.4,.13,.46],yaw:-.38,front:true,root:.22},{pivot:[.4,.13,.46],yaw:.38,front:true,root:.22},
+ // Rear roots are longer so the tips reach out past the head's silhouette (visible from the front).
+ {pivot:[-.74,.18,-.1],yaw:-1.75,front:false,root:.36},{pivot:[.74,.18,-.1],yaw:1.75,front:false,root:.36},
+];
+/** Accessory mounts in the body frame: beanie cuff centre (+ scale) and headphone centre (+ scale, cup fit). */
+export const MOMO_MOUNTS={beanie:[0,1.32,-.02] as Vec,beanieScale:[1.14,1.1,1.33] as Vec,headphones:[0,1.0,0] as Vec,headphonesScale:[1,1,1.1] as Vec,cups:{inner:1.13,depth:.7}};
+const LIMB_R=.21;
+/** A point in a limb's local frame (inverse of the pivot group's translation + Y rotation). */
+export function limbLocal(x:number,y:number,z:number,{pivot:[px,py,pz],yaw}:Limb):Vec{const dx=x-px,dz=z-pz,c=Math.cos(yaw),s=Math.sin(yaw);return [dx*c-dz*s,y-py,dx*s+dz*c];}
+/** Limb tip (local frame): a short, softly tapering, slightly down-curling tentacle with a round end. */
+export function momoLimbSDF(x:number,y:number,z:number){
+ return smin(roundCone(x,y,z,[0,0,0],[0,-.04,.19],LIMB_R,.185),roundCone(x,y,z,[0,-.04,.19],[0,-.08,.31],.185,.15),.05);
+}
+/**
+ * Head + compact body (gentle narrowing below the head, no waist) + the four limb roots, which
+ * blend into the body so every limb grows out of it. Flat, stable base.
+ */
+/** Head + compact body + sitting base, without limbs (the silhouette the limbs grow from). */
+export function momoCoreSDF(x:number,y:number,z:number){
+ const head=ellipsoid(x,y,z,MOMO_HEAD.c,MOMO_HEAD.r),trunk=ellipsoid(x,y,z,MOMO_TRUNK.c,MOMO_TRUNK.r);
+ return smax(smin(smin(head,trunk,.22),ellipsoid(x,y,z,[0,.06,0],[.66,.2,.58]),.2),MOMO_BASE-y,.08);
+}
+export function momoBodySDF(x:number,y:number,z:number){
+ let d=momoCoreSDF(x,y,z);
+ for(const l of MOMO_LIMBS){const [lx,ly,lz]=limbLocal(x,y,z,l);d=smin(d,roundCone(lx,ly,lz,[0,0,-l.root],[0,0,0],LIMB_R+.03,LIMB_R),.14);}
+ return smax(d,MOMO_BASE-y,.08);
+}
+/** Whole MOMO (body + four limb tips) in the body frame: used for the beanbag carve and contact shading. */
+export function momoSDF(x:number,y:number,z:number){
+ let d=momoBodySDF(x,y,z);
+ for(const l of MOMO_LIMBS)d=Math.min(d,momoLimbSDF(...limbLocal(x,y,z,l)));
+ return d;
+}
+const blushPink:Vec=[.99,.78,.78];
+const step=(e0:number,e1:number,v:number)=>{const t=Math.max(0,Math.min(1,(v-e0)/(e1-e0)));return t*t*(3-2*t);};
+/** Vertex colour: white (tinted cream by the material) with a faint cheek blush. */
+export function momoColor(x:number,y:number,z:number,_nx:number,_ny:number,nz:number):Vec{
+ let b=0;for(const s of [-1,1])b=Math.max(b,step(1,.3,Math.hypot((x-s*.6)/.16,(y-.86)/.1,(z-.8)/.22)));
+ const t=b*.32*Math.max(0,nz);return [1+(blushPink[0]-1)*t,1+(blushPink[1]-1)*t,1+(blushPink[2]-1)*t];
+}
+/** Front surface depth at (x, y), found by marching along -Z (used to lay the face onto the plush). */
+export function momoFacePoint(x:number,y:number){let z=1.6;for(let i=0;i<200;i++){const d=momoBodySDF(x,y,z);if(d<.001)break;z-=Math.max(d,.002);}return z;}

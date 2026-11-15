@@ -1,0 +1,27 @@
+import {SphereGeometry,type BufferGeometry} from 'three';
+import {sphericalUV} from './character/surfaceUV';
+import {useMemo} from 'react';
+import Fabric from './Fabric';
+import {useBakedPart,BakedBoundary} from './character/SculptedModel';
+const smooth=(a:number,b:number,v:number)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+/** Phase 1.3 deformed-sphere beanbag, kept only as the asset-failure fallback. */
+export function createBeanbag(){
+ const g=new SphereGeometry(1,64,40),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i);let y=p.getY(i);
+  const top=Math.max(0,y);
+  const back=smooth(.25,-.75,z)*smooth(-.35,.45,y);
+  const seat=Math.exp(-(x*x/.2+(z-.32)*(z-.32)/.3));
+  const rim=Math.exp(-((Math.abs(x)-.78)**2)/.04)*smooth(-.4,.3,z)*top;
+  y+=.9*back*(1+.3*x+.9*x*x)-.7*seat*top+.34*rim+.05*Math.sin(x*4.2+z*2.6)*top;
+  if(y<-.55)y=-.55+(y+.55)*.12;
+  const bulge=1+.06*smooth(-.55,0,y)*(1-top);
+  p.setXYZ(i,x*1.9*bulge+.12,y*.72+.36,z*1.42*bulge-.62);
+ }
+ g.computeVertexNormals();return g;
+}
+function SculptedBeanbag({color}:{color:string}){const node=useBakedPart('Beanbag');const geometry=useMemo(()=>sphericalUV(node,[.1,.35,-.35]),[node]);return <mesh name="Beanbag" geometry={geometry} position={node.position} scale={node.scale} castShadow receiveShadow><Fabric color={color} kind="fleece" vertexColors/></mesh>}
+let fallback:BufferGeometry|null=null;
+function ProceduralBeanbag({color}:{color:string}){const geometry=useMemo(()=>fallback??=createBeanbag(),[]);return <mesh name="Beanbag" geometry={geometry} castShadow receiveShadow><Fabric color={color} kind="fleece"/></mesh>}
+/** One soft beanbag, sculpted around EUNG's seated body (see character/beanbag.ts). */
+export default function Beanbag({color='#9a849f'}:{color?:string}){return <BakedBoundary fallback={<ProceduralBeanbag color={color}/>}><SculptedBeanbag color={color}/></BakedBoundary>}

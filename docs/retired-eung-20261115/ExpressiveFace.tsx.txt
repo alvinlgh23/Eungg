@@ -1,0 +1,30 @@
+'use client';
+import {useMemo,useRef,type RefObject} from 'react';
+import {useFrame} from '@react-three/fiber';
+import {ShaderMaterial,Mesh} from 'three';
+import {expressions,blend} from '@/character/expressions';
+import {blinkClosure,reactionLead} from '@/character/motion';
+import type {Mood,Phase} from '@/character/state';
+const vertex='varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const eyeFragment=`varying vec2 v;uniform float opening;uniform float tilt;
+void main(){float lid=mix(-.8,1.05,opening)+.12*(v.x*v.x-.6)+tilt*v.x;
+float pupil=max(length(vec2(v.x,v.y+.05))-.78,v.y-lid);
+float aa=max(fwidth(pupil),.012);float ink=(1.-smoothstep(-aa,aa,pupil))*smoothstep(.02,.12,opening);
+float edge=max(max(v.y-lid-.095,lid-.03-v.y),abs(v.x)-.93+.1*max(0.,v.y-lid));ink=max(ink,1.-smoothstep(-aa,aa,edge));
+if(ink<.01)discard;gl_FragColor=vec4(.12,.09,.14,ink);}`;
+function Eye({side,mood,phase,reduced,gaze,reactionAge,layout}:{side:number;mood:Mood;phase:Phase;reduced:boolean;gaze:RefObject<number>;reactionAge:RefObject<number>;layout:FaceLayout}){
+ const material=useRef<ShaderMaterial>(null),mesh=useRef<Mesh>(null);
+ const uniforms=useMemo(()=>({opening:{value:.4},tilt:{value:0}}),[]);
+ useFrame(({clock,pointer},dt)=>{const p=expressions[mood];let opening:number=p.eyes[side<0?0:1];if((phase==='one-eye'||phase==='wake')&&side>0)opening=0;if(!reduced)opening*=1-blinkClosure(clock.elapsedTime,side,mood==='sleepy');
+ if(material.current){material.current.uniforms.opening.value=blend(material.current.uniforms.opening.value,opening,dt,opening<p.eyes[side<0?0:1]?.09:p.duration,reduced);material.current.uniforms.tilt.value=blend(material.current.uniforms.tilt.value,p.brow*side,dt,p.duration,reduced);}
+ if(mesh.current){mesh.current.position.x=blend(mesh.current.position.x,p.gaze+(reduced||mood==='deepSleep'?0:(pointer.x*.035+gaze.current*.2)*reactionLead(reactionAge.current,'eyes',reduced)),dt,.16,reduced);mesh.current.position.y=blend(mesh.current.position.y,reduced||mood==='deepSleep'?0:pointer.y*.018,dt,.22,reduced);}
+ });
+ return <group name={side<0?'EyeLeft':'EyeRight'} position={[side*.33,.065,layout.eyeZ]} rotation={[0,side*layout.eyeYaw,0]}><mesh ref={mesh}><planeGeometry args={[.31,.30]}/><shaderMaterial ref={material} uniforms={uniforms} transparent vertexShader={vertex} fragmentShader={eyeFragment}/></mesh></group>;
+}
+export type FaceLayout={eyeZ:number;eyeYaw:number;mouthZ:number};
+const flatFace:FaceLayout={eyeZ:.713,eyeYaw:0,mouthZ:.707};
+export default function ExpressiveFace({mood,phase,reduced,gaze,reactionAge,layout=flatFace}:{mood:Mood;phase:Phase;reduced:boolean;gaze:RefObject<number>;reactionAge:RefObject<number>;layout?:FaceLayout}){
+ const material=useRef<ShaderMaterial>(null);const uniforms=useMemo(()=>({opening:{value:.025},curve:{value:0}}),[]);
+ useFrame((_,dt)=>{if(!material.current)return;const p=expressions[mood];material.current.uniforms.opening.value=blend(material.current.uniforms.opening.value,p.mouth,dt,p.duration,reduced);material.current.uniforms.curve.value=blend(material.current.uniforms.curve.value,p.curve,dt,p.duration,reduced);});
+ return <group><Eye side={-1} {...{mood,phase,reduced,gaze,reactionAge,layout}}/><Eye side={1} {...{mood,phase,reduced,gaze,reactionAge,layout}}/><mesh name="Mouth" position={[0,-.22,layout.mouthZ]}><planeGeometry args={[.14,.10]}/><shaderMaterial ref={material} uniforms={uniforms} transparent vertexShader={vertex} fragmentShader={`varying vec2 v;uniform float opening;uniform float curve;void main(){float y=v.y-curve*12.*(v.x*v.x-1.);float d=length(vec2(v.x,y/max(.06,opening*7.)))-.65;float a=1.-smoothstep(-.06,.06,d);if(a<.01)discard;gl_FragColor=vec4(.26,.18,.28,a);}`}/></mesh></group>;
+}

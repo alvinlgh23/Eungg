@@ -1,0 +1,3 @@
+import type {Phase} from './state';
+export function eyeOpening(phase:Phase,time:number,right:boolean){if(phase==='sleep'||phase==='rest')return .06;if(phase==='one-eye')return right?.06:.45;if(phase==='react')return .9;const cycle=time%11.7;const blink=(cycle>3.7&&cycle<3.88)||(cycle>8.3&&cycle<8.47)||(cycle>8.64&&cycle<8.76);return blink?.04:.72;}
+export const assetContract={kind:'procedural-parametric',futureUrl:'/models/eung.glb',nodes:['Body','Head','EyeLeft','EyeRight','Beanie','Headphones'],clips:['Idle','Sleep','Wake','React']} as const;

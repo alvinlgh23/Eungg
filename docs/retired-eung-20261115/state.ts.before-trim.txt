@@ -1,0 +1,24 @@
+export type Phase = 'rest'|'one-eye'|'hello'|'look'|'followup'|'idle'|'sleep'|'wake'|'react'|'recover'|'waking'|'doze'|'drowsy';
+export type Event = 'NEXT'|'SLEEP'|'WAKE'|'TAP'|'GREET';
+export const sequence: Partial<Record<Phase, {next:Phase; delay:number}>> = {drowsy:{next:'sleep',delay:90000},rest:{next:'one-eye',delay:1000},'one-eye':{next:'hello',delay:1100},hello:{next:'look',delay:1500},look:{next:'followup',delay:700},followup:{next:'recover',delay:2600},recover:{next:'idle',delay:1000},doze:{next:'sleep',delay:900},waking:{next:'recover',delay:800},wake:{next:'waking',delay:800},react:{next:'idle',delay:2200}};
+export function transition(state:Phase,event:Event):Phase {if(event==='GREET')return 'rest';if(event==='SLEEP')return 'doze';if(event==='WAKE')return 'wake';if(event==='TAP')return state==='sleep'?'wake':'react';return sequence[state]?.next??state;}
+
+export type Mood = import('./expressions').Expression;
+export type CharacterState = {phase:Phase; revision:number; reaction:number};
+export type CharacterEvent = Event | {type:'NEXT';revision:number};
+export const initialState:CharacterState={phase:'rest',revision:0,reaction:0};
+export function controller(state:CharacterState,event:CharacterEvent):CharacterState {
+ if(typeof event==='object' && event.revision!==state.revision)return state;
+ const action=typeof event==='object'?'NEXT':event;
+ return {phase:transition(state.phase,action),revision:state.revision+1,reaction:action==='TAP'?state.reaction+1:state.reaction};
+}
+export function moodFor(state:CharacterState):Mood {
+ if(state.phase==='sleep')return 'deepSleep';
+ if(['rest','doze','one-eye','hello'].includes(state.phase))return 'sleepy';
+ if(state.phase==='wake')return 'confused';
+ if(state.phase==='followup')return 'secretlyHappy';
+ if(state.phase==='react'){if(state.reaction===1)return 'curious';if(state.reaction===8)return 'excited';if(state.reaction>4)return 'resting';return state.reaction%2?'annoyed':'side-eye';}
+ if(['look','waking'].includes(state.phase))return 'curious';
+ return 'resting';
+}
+export function speechSide(phase:Phase):'left'|'right'|null {return phase==='hello'?'left':['followup','react','wake'].includes(phase)?'right':null;}

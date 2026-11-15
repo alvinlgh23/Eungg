@@ -1,0 +1,16 @@
+import {SphereGeometry,MeshStandardMaterial} from 'three';
+// Original authored parametric surfaces. Shared once per module, +Y up / +Z face.
+export function createCharacterSurface(power:number,chin=0,widthSegments=48,heightSegments=32){const g=new SphereGeometry(1,widthSegments,heightSegments),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const shape=(v:number,n:number)=>Math.sign(v)*Math.pow(Math.abs(v),n);p.setXYZ(i,shape(x,power)*(1-chin*Math.max(0,-y)),shape(y,power),shape(z,.85));}g.computeVertexNormals();return g;}
+const head=createCharacterSurface(.78,.055),display=createCharacterSurface(.88,.035),torso=createCharacterSurface(.9,.12);
+// Limbs are small on screen: a lighter surface keeps silhouettes smooth at a fraction of the triangles.
+const limb=createCharacterSurface(.9,0,32,20),foot=createCharacterSurface(.8,.08,32,20);
+const cream=new MeshStandardMaterial({color:'#f2e2ce',roughness:.82});
+const lavender=new MeshStandardMaterial({color:'#b49bd9',roughness:.72});
+export function CharacterHead(){return <group name="HeadShell" dispose={null}><mesh geometry={head} material={cream} scale={[1,.8,.63]} castShadow receiveShadow/><mesh name="FaceDisplay" geometry={display} material={lavender} position={[0,.07,.505]} scale={[.82,.53,.19]}/></group>}
+/** Reclined pose after the reference: two soft, deliberately asymmetric arms fold across the belly
+ * (viewer-right arm larger and crossing lower), with small toe-up feet tucked beneath them. */
+export function CharacterBody(){return <group name="Body" dispose={null}><mesh geometry={torso} material={cream} position={[0,.36,.24]} scale={[.65,.43,.52]} castShadow receiveShadow/>
+ {[-1,1].map(s=><mesh key={s} name={s<0?'FootLeft':'FootRight'} geometry={foot} material={cream} position={[s*.6,.12,.8]} rotation={[-.3,s*-.45,s*-.12]} scale={[.27,.22,.33]} castShadow receiveShadow/>)}
+ <mesh name="ArmLeft" geometry={limb} material={cream} position={[-.4,.55,.5]} rotation={[.3,.62,.12]} scale={[.27,.25,.44]} castShadow receiveShadow/>
+ <mesh name="ArmRight" geometry={limb} material={cream} position={[.28,.4,.66]} rotation={[.22,-.78,-.08]} scale={[.33,.29,.47]} castShadow receiveShadow/>
+</group>}

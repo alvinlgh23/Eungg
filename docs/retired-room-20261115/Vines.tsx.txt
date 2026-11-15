@@ -1,0 +1,10 @@
+import {SphereGeometry,Matrix4,Quaternion,Vector3} from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {Line} from '@react-three/drei';
+// One merged draw for leaves, rather than a React mesh per leaf.
+const stems=[-3.25,1.5].map((x,s)=>Array.from({length:18},(_,i)=>[x+Math.sin(i*.48+s)*.12,4.2-i*.095,-1.48+Math.cos(i*.4)*.06] as [number,number,number]));
+const leaves=mergeGeometries(stems.flatMap((stem)=>stem.filter((_,i)=>i%2===0).map((p,i)=>{
+ const geometry=new SphereGeometry(1,12,8),side=i%2?1:-1;
+ geometry.applyMatrix4(new Matrix4().compose(new Vector3(p[0]+side*.1,p[1]-.06,p[2]+.04),new Quaternion().setFromAxisAngle(new Vector3(0,0,1),side*-.6),new Vector3(.12,.19,.035)));return geometry;
+})));
+export default function Vines(){return <group>{stems.map((points,i)=><Line key={i} points={points} lineWidth={1} color="#4c5f45"/>)}<mesh geometry={leaves}><meshStandardMaterial color="#5a7c58" roughness={1}/></mesh></group>}

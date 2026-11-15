@@ -1,0 +1,74 @@
+'use client';
+import {useEffect,useMemo,useRef} from 'react';
+import {useFrame} from '@react-three/fiber';
+import {MeshPhysicalMaterial,Vector2,Vector4,type Group} from 'three';
+import {useThree} from '@react-three/fiber';
+import {FurShells} from './character/FurShells';
+import {PLUSH} from '@/character/plush';
+import Beanie from './Beanie';
+import Headphones from './Headphones';
+import {Pebble} from './Shapes';
+import {surfaceMaps} from './Fabric';
+import {objectEvents,type ObjectHandler} from './interaction';
+import SpatialSpeech,{type Speech,type SpeechTarget} from './SpatialSpeech';
+import {useBakedPart,BakedBoundary} from './character/SculptedModel';
+import {sphericalUV} from './character/surfaceUV';
+import {ExpressionFace,type FaceSpec} from './character/PlushFace';
+import {MOMO_POSE,MOMO_FACE,MOMO_LIMBS,MOMO_MOUNTS,MOMO_HEAD,MOMO_TRUNK,momoFacePoint} from '@/character/momo';
+import {ambientGaze} from '@/character/ambient';
+import {reactionLead} from '@/character/motion';
+import {expressions,blend} from '@/character/expressions';
+import type {Mood,Phase} from '@/character/state';
+/** Soft cream plush: matte short pile, velvet sheen rim; no plastic highlights. */
+/** Cream microfiber plush: velvet sheen, low specular, faint filtered pile (preset: character/plush.ts). */
+const P=PLUSH.momo;
+const plushParams={color:'#f4dcc0',vertexColors:true,roughness:.9,specularIntensity:.45,sheen:1,sheenRoughness:P.sheenRoughness,sheenColor:'#fff6ea'};
+const plush=new MeshPhysicalMaterial({...plushParams,normalMap:surfaceMaps.plush,normalScale:new Vector2(P.normal,P.normal)});
+/** Plush pile: short fibres everywhere except the embroidered face (eyes, mouth stay on top). */
+const faceClear=[...[-1,1].map(s=>new Vector4(s*MOMO_FACE.eyeX,MOMO_FACE.eyeY,momoFacePoint(s*MOMO_FACE.eyeX,MOMO_FACE.eyeY),.26)),new Vector4(0,MOMO_FACE.mouthY,momoFacePoint(0,MOMO_FACE.mouthY),.16)];
+const furOptions=(clear:Vector4[],shells:number)=>({shells,length:P.length,density:260,clear,root:.96,rim:P.rim,strength:P.strength});
+const face:FaceSpec={surface:momoFacePoint,eyeX:MOMO_FACE.eyeX,eyeY:MOMO_FACE.eyeY,mouthY:MOMO_FACE.mouthY,eye:MOMO_FACE.eye,mouth:MOMO_FACE.mouth,style:{stroke:.1,droop:.25,rx:.6,ry:.46}};
+function SculptedBody({shells}:{shells:number}){const node=useBakedPart('MomoBody');const geometry=useMemo(()=>sphericalUV(node,[0,.9,0]),[node]);const fur=useMemo(()=>({...furOptions(faceClear,shells),scale:node.scale.clone(),offset:node.position.clone()}),[node,shells]);return <><mesh name="MomoBody" geometry={geometry} material={plush} position={node.position} scale={node.scale} castShadow receiveShadow/><FurShells geometry={geometry} params={plushParams} options={fur} position={node.position} scale={node.scale}/></>}
+function SculptedLimb({shells}:{shells:number}){const node=useBakedPart('MomoLimb');const geometry=useMemo(()=>sphericalUV(node,[0,-.05,.15]),[node]);const fur=useMemo(()=>({...furOptions([],shells),scale:node.scale.clone(),offset:node.position.clone()}),[node,shells]);return <><mesh name="MomoLimb" geometry={geometry} material={plush} position={node.position} scale={node.scale} castShadow receiveShadow/><FurShells geometry={geometry} params={plushParams} options={fur} position={node.position} scale={node.scale}/></>}
+/** Asset-failure fallback: the same silhouette from primitives. */
+function ProceduralBody(){return <group><Pebble position={MOMO_HEAD.c} scale={MOMO_HEAD.r} color="#f3e6d4"/><Pebble position={MOMO_TRUNK.c} scale={MOMO_TRUNK.r} color="#f3e6d4"/></group>}
+const {headphones:hp,headphonesScale:hs,beanie:bn,beanieScale:bs}=MOMO_MOUNTS;
+type Props={phase:Phase;mood:Mood;speech:Speech;speechTarget:SpeechTarget;hat:boolean;headphones:boolean;reduced:boolean;onObject:ObjectHandler;activity:number;attention:number};
+/**
+ * MOMO controller. Same inputs and timing as the previous character (phase, mood, gaze lead,
+ * reduced motion), adapted to a unified plush body: the whole body breathes (soft squash) and
+ * sways a little toward the visitor instead of turning a robot head; each paw is its own pivot
+ * group so future paw actions (tapping, resting, reacting) only animate those groups.
+ */
+export default function Momo({phase,mood,speech,speechTarget,hat,headphones,reduced,onObject,activity,attention}:Props){
+ const gaze=useRef(0),reactionTime=useRef(2);useEffect(()=>{reactionTime.current=0;},[activity]);
+ const idleTime=useRef(0),seed=useRef(.5);useEffect(()=>{seed.current=Math.random();},[]);useEffect(()=>{idleTime.current=0;},[activity,phase]);
+ const body=useRef<Group>(null),sway=useRef<Group>(null),limbs=[useRef<Group>(null),useRef<Group>(null),useRef<Group>(null),useRef<Group>(null)];
+ // Fuzz shells per preset; one fewer on phones (fill cost scales with shells x covered pixels).
+ const shells=useThree(s=>Math.max(0,P.shells-(s.size.width<700?1:0)));
+ useFrame(({clock,pointer},delta)=>{
+  const t=clock.elapsedTime;reactionTime.current+=delta;idleTime.current+=delta;
+  const glance=reduced?0:phase==='idle'?ambientGaze(idleTime.current,seed.current):attention;gaze.current=glance;
+  const asleep=['sleep','rest','doze','drowsy'].includes(phase);const pose=expressions[mood];const tracking=!asleep&&!['one-eye','hello'].includes(phase);
+  const ease=(a:number,b:number,d=pose.duration)=>reduced?b:blend(a,b,delta,phase==='recover'?1:d);
+  const breath=reduced?0:Math.sin(t*1.35)*(asleep?.6:1);
+  if(body.current){body.current.position.y=MOMO_POSE.y;body.current.scale.set(1-.004*breath,1+.009*breath,1-.004*breath);body.current.rotation.x=ease(body.current.rotation.x,MOMO_POSE.lean+(asleep?.03:mood==='surprised'?-.03:0));}
+  if(sway.current){
+   sway.current.rotation.y=ease(sway.current.rotation.y,tracking&&!reduced?(pointer.x*.2+glance)*.45*reactionLead(reactionTime.current,'head',reduced)+(mood==='side-eye'?.05:0):0);
+   sway.current.rotation.x=ease(sway.current.rotation.x,asleep?.035:mood==='curious'?-.02:tracking&&!reduced?-pointer.y*.025:0);
+   sway.current.rotation.z=ease(sway.current.rotation.z,pose.tilt*.3+(!reduced&&phase==='idle'&&t%23>21?Math.sin((t%23-21)*Math.PI)*.015:0));
+  }
+  // Limb hooks: front limbs lift a little when surprised/excited; all four breathe with the body.
+  limbs.forEach((limb,i)=>{const g=limb.current;if(!g)return;const front=MOMO_LIMBS[i].front;const lift=front?(mood==='surprised'?-.3:mood==='excited'?-.2:0):0;g.rotation.x=ease(g.rotation.x,lift);g.position.y=reduced?0:Math.sin(t*1.35+i*.4)*.004;});
+ });
+ return <group name="Momo" ref={body} {...objectEvents('eung',onObject)}>
+  <group name="Sway" ref={sway}>
+   <BakedBoundary fallback={<ProceduralBody/>}><SculptedBody shells={shells}/></BakedBoundary>
+   {MOMO_LIMBS.map((l,i)=><group key={i} name={`Limb${l.front?'Front':'Rear'}${l.pivot[0]<0?'Left':'Right'}`} position={l.pivot} rotation={[0,l.yaw,0]}><group ref={limbs[i]}><BakedBoundary fallback={<Pebble position={[0,-.05,.16]} scale={[.16,.15,.24]} color="#f3e6d4"/>}><SculptedLimb shells={shells}/></BakedBoundary></group></group>)}
+   <ExpressionFace spec={face} {...{mood,phase,reduced,gaze}} reactionAge={reactionTime}/>
+   <group name="SpeechAnchor" position={[0,1.15,.1]}><SpatialSpeech speech={speech} target={speechTarget}/></group>
+   {headphones&&<group name="HeadphonesMount" position={[hp[0],hp[1]+.12*hs[1],hp[2]]} scale={hs} {...objectEvents('headphones',onObject)}><Headphones band={!hat} bandLift={.65} fit={MOMO_MOUNTS.cups}/></group>}
+   {hat&&<group name="BeanieMount" position={[bn[0],bn[1]-.54*bs[1],bn[2]]} scale={bs} rotation={[-.14,0,0]} {...objectEvents('beanie',onObject)}><Beanie cuff={.22} crown={.66}/></group>}
+  </group>
+ </group>;
+}
