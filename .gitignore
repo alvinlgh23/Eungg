@@ -13,3 +13,6 @@ build/
 
 .vercel/
 coverage/
+.vinext/
+.cloudflare/
+.next-dev/
