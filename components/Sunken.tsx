@@ -38,6 +38,8 @@ type Props={phase:Phase;mood:Mood;speech:Speech;speechTarget:SpeechTarget;reduce
  activity:number;clicks:number;attention:number;
  /** The floor fan is blowing at it, so it settles a little lower. */
  fanOn?:boolean;
+ /** Back after three days or more: it keeps its back to you until it is touched (LivingRoom). */
+ turnedAway?:boolean;
  /** Dragged out and released, or still being held up. A plain tap goes through onObject. */
  onPull?:(kind:'pull'|'hold')=>void;
  /** Incremented by the Explore menu: the keyboard equivalent of dragging it out. */
@@ -51,7 +53,7 @@ type Props={phase:Phase;mood:Mood;speech:Speech;speechTarget:SpeechTarget;reduce
  * small settle). Lift squashes and stretches the mass, and the mouth, which lives below the fabric
  * line, only becomes visible while it is held up.
  */
-export default function Sunken({phase,mood,speech,speechTarget,reduced,onObject,activity,clicks,attention,fanOn,onPull,pullPulse,pinnedLift}:Props){
+export default function Sunken({phase,mood,speech,speechTarget,reduced,onObject,activity,clicks,attention,fanOn,turnedAway,onPull,pullPulse,pinnedLift}:Props){
  const gaze=useRef(0),reactionTime=useRef(2),idleTime=useRef(0),seed=useRef(.5);
  useEffect(()=>{reactionTime.current=0;},[activity]);
  useEffect(()=>{seed.current=Math.random();},[]);
@@ -88,7 +90,7 @@ export default function Sunken({phase,mood,speech,speechTarget,reduced,onObject,
   }
   const glance=reduced?0:phase==='idle'?ambientGaze(idleTime.current,seed.current):attention;gaze.current=glance;
   const asleep=['sleep','rest','doze','drowsy'].includes(phase);const pose=expressions[mood];const tracking=!asleep&&!['one-eye','hello'].includes(phase);
-  const ease=(a:number,b:number,d=pose.duration)=>reduced?b:blend(a,b,delta,phase==='recover'?1:d);
+  const ease=(a:number,b:number,d:number=pose.duration)=>reduced?b:blend(a,b,delta,phase==='recover'?1:d);
   const breath=reduced?0:Math.sin(t*1.2)*(asleep?.6:1);
   // Withdrawal: the more a visitor pokes, the deeper it settles. The intensity decays on its own,
   // so this is read per frame rather than kept in React state, and it resurfaces if left alone.
@@ -103,7 +105,9 @@ export default function Sunken({phase,mood,speech,speechTarget,reduced,onObject,
    body.current.rotation.z=SUNKEN_POSE.roll+vel.current*.05;
   }
   if(sway.current){
-   sway.current.rotation.y=ease(sway.current.rotation.y,tracking&&!reduced?(pointer.x*.14+glance)*.34*reactionLead(reactionTime.current,'head',reduced)+(mood==='side-eye'?.04:0):0);
+   // Turned away it shows only the back of its head; turning back is slow, like it is deciding to.
+   const facing=sway.current.rotation.y;
+   sway.current.rotation.y=turnedAway?blend(facing,2.45,delta,1.4,reduced):ease(facing,tracking&&!reduced?(pointer.x*.14+glance)*.34*reactionLead(reactionTime.current,'head',reduced)+(mood==='side-eye'?.04:0):0,Math.abs(facing)>.6?1.2:pose.duration);
    sway.current.rotation.x=ease(sway.current.rotation.x,asleep?.03:mood==='curious'?-.018:tracking&&!reduced?-pointer.y*.018:0);
    sway.current.rotation.z=ease(sway.current.rotation.z,pose.tilt*.26+(!reduced&&phase==='idle'&&t%23>21?Math.sin((t%23-21)*Math.PI)*.013:0));
   }

@@ -1510,3 +1510,47 @@ was not run down.
 - The 62 dialogue entries have had no native-speaker review.
 - Safari, Firefox, physical devices and a real screen reader remain unchecked, and OS
   `prefers-reduced-motion` cannot be emulated by this tooling.
+
+## Memory and time — 2026-11-19
+
+Eungi felt like "just a lump of dough": every visit started from zero. It now remembers, and the
+room keeps the visitor's own clock. Two axes run in opposite directions: **annoyance** (minutes; the
+existing withdrawal ladder, goes cold the more you poke) and **familiarity** (days; only warms, and
+only from coming back on different days and staying quiet — clicks never count).
+
+### What it remembers (`character/memory.ts`)
+Stored in `localStorage` (`eungg-memory`) on the visitor's device only. A visit is a new browser
+session; a reload is not a visit.
+
+| Since last visit | What happens |
+|---|---|
+| first ever / next day | normal `arrival` greeting |
+| same day | `again` line (rotates by visit count) |
+| one day skipped | `missed` line |
+| three days or more | no greeting — it has its back turned until touched, then `forgive` |
+
+Familiarity (never shown as a number): 0 stranger → 1 two days → 2 four days + 10 quiet min → 3 a
+week + 30 quiet min. Quiet time counts only while the tab is visible and nothing was touched for 15 s.
+At level 1 it says one `inactive` line per visit if you stay; at 2–3 a gentler `fond` line, sooner
+(60 s / 45 s), and it falls asleep sooner (sleep after 70 / 50 / 30 s of drowsiness).
+
+### Local time (`character/clock.ts`)
+Day 07–16, evening 17–20 and 05–06, night 21–04. Every part stays flat and overcast — only the amount
+of light changes; at night the lamp becomes the main light, lit windows appear across the street and
+the page chrome flips to light ink (`.night`). From 00:00 to 04:59 it is already asleep on arrival;
+waking it then gives `nightWake` ("...지금?" / "still up? yeah. same."). In development `?hour=` overrides
+the hour; the dev controls have "Forget me".
+
+Deliberately not added: streaks, achievements, guilt for missed days, AI chat.
+
+### Verified (dev server, 2026-11-19)
+First visit → arrival; same-session clear → `again`; two-day gap → `missed` and familiarity 1;
+five-day gap → turned away, tap → `forgive` and turns back; `?hour=3` → asleep on arrival, dark room,
+tap → `nightWake`; `?hour=18` / `?hour=12` render evening / unchanged day; familiarity 3 → `fond` line
+~45 s after the last input. 42/42 tests, production build and `tsc` clean; library is 77 entries.
+
+### Still open
+- The 15 new lines (77 total) have had no native-speaker review.
+- Familiarity thresholds are first guesses; worth tuning after real visits.
+- Memory is per browser: a new device or cleared storage is a stranger again (by design for now).
+- `eslint-config-next` 15 against `next` 16; `npx eslint .` also lints `.cloudflare/output`.

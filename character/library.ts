@@ -1,8 +1,8 @@
 import type {Language} from './dialogue';
 import type {Expression} from './expressions';
-export type Category='arrival'|'tap'|'repeat'|'excessive'|'wake'|'sleep'|'pull'|'hold'|'inactive'|'fallback'|'cat'|'laptopShut'|'laptopOpen'|'lamp'|'fan'|'phone'|'mug';
+export type Category='arrival'|'tap'|'repeat'|'excessive'|'wake'|'sleep'|'pull'|'hold'|'inactive'|'fallback'|'cat'|'laptopShut'|'laptopOpen'|'lamp'|'fan'|'phone'|'mug'|'again'|'missed'|'forgive'|'nightWake'|'fond';
 export interface Entry {id:string;category:Category;korean:string;followup:Record<Language,string>;expression:Expression;cooldownMs:number;intensity?:number;cue?:'settle'|'notice'}
-const moods:Record<Category,Expression>={arrival:'secretlyHappy',tap:'curious',repeat:'side-eye',excessive:'resting',wake:'confused',sleep:'sleepy',pull:'confused',hold:'side-eye',inactive:'sleepy',fallback:'resting',cat:'side-eye',laptopShut:'secretlyHappy',laptopOpen:'annoyed',lamp:'sleepy',fan:'confused',phone:'side-eye',mug:'resting'};
+const moods:Record<Category,Expression>={arrival:'secretlyHappy',tap:'curious',repeat:'side-eye',excessive:'resting',wake:'confused',sleep:'sleepy',pull:'confused',hold:'side-eye',inactive:'sleepy',fallback:'resting',cat:'side-eye',laptopShut:'secretlyHappy',laptopOpen:'annoyed',lamp:'sleepy',fan:'confused',phone:'side-eye',mug:'resting',again:'side-eye',missed:'side-eye',forgive:'secretlyHappy',nightWake:'sleepy',fond:'secretlyHappy'};
 // Authored lines. Columns: event, Korean reflex, EN, zh-CN, zh-TW, JA, KO.
 // `pull` answers being dragged out of the nest, `hold` being kept up there (components/Sunken.tsx).
 // They replace the beanie/headphone entries, which had nothing left to react to once the
@@ -71,6 +71,23 @@ library.push(
  {id:'laptopOpen-66',category:'laptopOpen',korean:'또 열었어.',followup:{EN:'there is nothing in there.','zh-CN':'里面什么都没有。','zh-TW':'裡面什麼都沒有。',JA:'中には何もないよ。',KO:'안에 아무것도 없어.'},expression:'annoyed',cooldownMs:60000},
  {id:'phone-67',category:'phone',korean:'놔둬.',followup:{EN:'it will still be there later.','zh-CN':'它等会儿还在那儿。','zh-TW':'它等會兒還在那兒。',JA:'あとでもそこにあるよ。',KO:'나중에도 거기 있어.'},expression:'side-eye',cooldownMs:60000},
  {id:'mug-68',category:'mug',korean:'안 마실 거야?',followup:{EN:'neither of us is drinking that.','zh-CN':'我们俩都不会喝的。','zh-TW':'我們倆都不會喝的。',JA:'どっちも飲まないでしょ。',KO:'우리 둘 다 안 마실 거잖아.'},expression:'resting',cooldownMs:60000},
+ // Memory and time (character/memory.ts, character/clock.ts). Each of these is said at most once a
+ // visit, and rotates across visits rather than repeating the first line every time.
+ {id:'again-69',category:'again',korean:'또 왔네.',followup:{EN:'back already.','zh-CN':'又来了。','zh-TW':'又來了。',JA:'もう戻ってきた。',KO:'벌써 또 왔네.'},expression:'side-eye',cooldownMs:60000},
+ {id:'again-70',category:'again',korean:'응, 어서.',followup:{EN:'the room didn’t change. neither did i.','zh-CN':'房间没变。我也没变。','zh-TW':'房間沒變。我也沒變。',JA:'部屋はそのまま。こっちも。',KO:'방은 그대로야. 나도 그대로고.'},expression:'side-eye',cooldownMs:60000},
+ {id:'again-71',category:'again',korean:'어, 또.',followup:{EN:'more than once today. noted.','zh-CN':'今天不止一次了。记下了。','zh-TW':'今天不只一次了。記下了。',JA:'今日は一回じゃないね。覚えとく。',KO:'오늘 한 번이 아니네. 기억해둘게.'},expression:'side-eye',cooldownMs:60000},
+ {id:'missed-72',category:'missed',korean:'어제는.',followup:{EN:'you skipped a day. not that i counted.','zh-CN':'你漏了一天。我可没在数。','zh-TW':'你漏了一天。我可沒在數。',JA:'一日抜けたね。数えてないけど。',KO:'하루 빠졌네. 센 건 아니고.'},expression:'side-eye',cooldownMs:60000},
+ {id:'missed-73',category:'missed',korean:'왔어.',followup:{EN:'the cat asked about you. probably.','zh-CN':'猫问起你了。大概吧。','zh-TW':'貓問起你了。大概吧。',JA:'猫が君のこと聞いてた。たぶん。',KO:'고양이가 너 찾더라. 아마도.'},expression:'side-eye',cooldownMs:60000},
+ {id:'missed-74',category:'missed',korean:'음.',followup:{EN:'took you a while.','zh-CN':'你隔了一阵子才来。','zh-TW':'你隔了一陣子才來。',JA:'ちょっと間があいたね。',KO:'좀 오래 걸렸네.'},expression:'side-eye',cooldownMs:60000},
+ {id:'forgive-75',category:'forgive',korean:'...아, 너구나.',followup:{EN:'oh. it’s you. fine.','zh-CN':'哦，是你啊。行吧。','zh-TW':'喔，是你啊。好吧。',JA:'あ、君か。まあいいや。',KO:'아, 너구나. 됐어.'},expression:'secretlyHappy',cooldownMs:60000},
+ {id:'forgive-76',category:'forgive',korean:'이제 왔어?',followup:{EN:'i wasn’t waiting. for the record.','zh-CN':'我没在等。先说清楚。','zh-TW':'我沒在等。先說清楚。',JA:'待ってないから。一応ね。',KO:'기다린 거 아니야. 일단 말해두는데.'},expression:'secretlyHappy',cooldownMs:60000},
+ {id:'forgive-77',category:'forgive',korean:'흥.',followup:{EN:'that was a long time. even for me.','zh-CN':'这段时间有点长。连我都觉得。','zh-TW':'這段時間有點長。連我都覺得。',JA:'長かったね。こっちにしても。',KO:'꽤 오래였어. 나한테도.'},expression:'secretlyHappy',cooldownMs:60000},
+ {id:'nightWake-78',category:'nightWake',korean:'...지금?',followup:{EN:'still up? yeah. same.','zh-CN':'还没睡？我也是。','zh-TW':'還沒睡？我也是。',JA:'まだ起きてるの？こっちも。',KO:'아직 안 자? 나도.'},expression:'sleepy',cooldownMs:60000},
+ {id:'nightWake-79',category:'nightWake',korean:'몇 시야.',followup:{EN:'it’s late. you can stay anyway.','zh-CN':'很晚了。不过你可以待着。','zh-TW':'很晚了。不過你可以待著。',JA:'遅いね。でもいていいよ。',KO:'늦었네. 그래도 있어도 돼.'},expression:'sleepy',cooldownMs:60000},
+ {id:'nightWake-80',category:'nightWake',korean:'응...',followup:{EN:'everyone’s asleep. except here.','zh-CN':'大家都睡了。除了这里。','zh-TW':'大家都睡了。除了這裡。',JA:'みんな寝てる。ここ以外は。',KO:'다들 자. 여기 빼고.'},expression:'sleepy',cooldownMs:60000},
+ {id:'fond-81',category:'fond',korean:'응.',followup:{EN:'it’s nicer with you here. don’t make it weird.','zh-CN':'你在的话，挺好的。别多想。','zh-TW':'你在的話，挺好的。別多想。',JA:'君がいると悪くない。深い意味はないよ。',KO:'네가 있으면 좀 낫네. 이상하게 생각하지 마.'},expression:'secretlyHappy',cooldownMs:60000},
+ {id:'fond-82',category:'fond',korean:'있어.',followup:{EN:'you can keep coming. i’ll be here. obviously.','zh-CN':'你可以一直来。我会在。当然。','zh-TW':'你可以一直來。我會在。當然。',JA:'また来ていいよ。ここにいるから。当然。',KO:'계속 와도 돼. 나는 여기 있을 거야. 당연히.'},expression:'secretlyHappy',cooldownMs:60000},
+ {id:'fond-83',category:'fond',korean:'좋다.',followup:{EN:'doing nothing together still counts.','zh-CN':'一起什么都不做，也算数。','zh-TW':'一起什麼都不做，也算數。',JA:'一緒に何もしないのも、悪くない。',KO:'같이 아무것도 안 하는 것도 나쁘지 않아.'},expression:'secretlyHappy',cooldownMs:60000},
  {id:'lamp-48',category:'lamp',korean:'음.',followup:{EN:'a change of atmosphere. ambitious.','zh-CN':'换个气氛。挺有行动力。','zh-TW':'換個氣氛。挺有行動力。',JA:'模様替え気分？やる気あるね。',KO:'분위기 바꾸게? 의욕 있네.'},expression:'sleepy',cooldownMs:60000},
  // The fan blows at it, the phone is face down for a reason, and the mug has been there since
  // yesterday. Two lines each, so they do not repeat the moment a visitor tries them twice.

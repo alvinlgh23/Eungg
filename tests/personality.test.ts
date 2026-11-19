@@ -6,7 +6,7 @@ import {languages,type Language} from '../character/dialogue';
 import {expressions,blend} from '../character/expressions';
 const interact=(s:Personality,event:Interaction,now:number,language:Language='EN')=>reduce(s,{type:'interact',event,now,language});
 const next=(s:Personality)=>reduce(s,{type:'advance',revision:s.revision});
-test('48 unique authored lines have complete Korean and five-language coverage',()=>{assert.equal(library.length,62);assert.equal(new Set(library.map(e=>e.id)).size,62);for(const e of library){assert.ok(e.korean);for(const lang of Object.keys(languages) as Language[])assert.ok(e.followup[lang]?.trim());}});
+test('48 unique authored lines have complete Korean and five-language coverage',()=>{assert.equal(library.length,77);assert.equal(new Set(library.map(e=>e.id)).size,77);for(const e of library){assert.ok(e.korean);for(const lang of Object.keys(languages) as Language[])assert.ok(e.followup[lang]?.trim());}});
 test('all event pools select their own category',()=>{for(const category of new Set(library.map(e=>e.category)))assert.equal(chooseEntry(category,[],1000,'resting','EN')?.category,category);});
 test('consecutive clicks progress through different authored lines and moods',()=>{let s=initial;const ids=[];for(let i=0;i<8;i++){s=interact(s,'tap',1000+i*1000);ids.push(s.entry?.id);if(i===0)assert.equal(personalityMood(s),'curious');if(i===2)assert.equal(personalityMood(s),'annoyed');if(i===5)assert.equal(personalityMood(s),'resting');}assert.equal(new Set(ids).size,8);});
 test('recent-line exclusion, cooldown exhaustion, and eventual re-eligibility',()=>{const category:Category='pull';const all=library.filter(e=>e.category===category);const history=all.map((e,i)=>({id:e.id,at:1000+i}));assert.equal(chooseEntry(category,history,2000,'surprised','EN')?.category,'fallback');assert.ok(chooseEntry(category,history,65000,'surprised','EN')?.category===category);const extended=[...history,...library.filter(e=>e.category!=='pull').slice(0,7).map(e=>({id:e.id,at:2000}))];assert.ok(chooseEntry(category,extended,50000,'surprised','EN'));});
@@ -73,3 +73,26 @@ test('withdrawing from the visitor never silences the room itself',()=>{
  }
 });
 test('eleven distinct expression poses (incl. focused) and interruptible blending',()=>{assert.equal(Object.keys(expressions).length,11);assert.equal(new Set(Object.values(expressions).map(p=>JSON.stringify(p))).size,11);const first=blend(0,1,.03,.3);assert.ok(first>0&&first<1);assert.ok(blend(first,0,.03,.3)<first);assert.equal(blend(first,1,.03,.3,true),1);});
+test('memory and time: once-per-visit lines rotate, it can start asleep, and it wakes differently at night',()=>{
+ const ids=[0,1,2,3].map(r=>reduce(initial,{type:'interact',event:'again',now:1000,language:'EN',rotation:r}).entry?.id);
+ assert.equal(new Set(ids.slice(0,3)).size,3,'three visits, three different lines');
+ assert.equal(ids[3],ids[0],'and the fourth comes round again');
+ for(const event of ['again','missed'] as const)assert.equal(interact(initial,event,1000).phase,'rest','returning greetings use the arrival choreography');
+ const asleep=reduce(initial,{type:'asleep'});
+ assert.equal(asleep.phase,'sleep');assert.equal(asleep.entry,null);assert.equal(speechFor(asleep).text,'');
+ assert.equal(interact(asleep,'tap',5000).entry?.category,'wake','a plain tap still wakes it');
+ const night=interact(asleep,'nightWake',5000);
+ assert.equal(night.entry?.category,'nightWake');assert.equal(night.phase,'one-eye','one eye first, like any waking');
+ const forgiven=interact({...initial,phase:'idle'},'forgive',5000);
+ assert.equal(forgiven.entry?.category,'forgive');assert.equal(forgiven.phase,'hello');
+});
+test('the quiet moment only happens in silence, comes sooner when familiar, and is never withdrawn',()=>{
+ const talking=interact(initial,'tap',1000);
+ assert.equal(interact(talking,'fond',200000),talking,'never over its own speech');
+ const idle={...talking,phase:'idle' as const,lastInput:1000};
+ assert.equal(interact(idle,'fond',46000).entry?.category,'fond');
+ assert.equal(reduce(idle,{type:'ambient',now:46000}).phase,'idle','the default is still 90 s');
+ assert.equal(reduce(idle,{type:'ambient',now:46000,after:45000}).phase,'drowsy','someone familiar sees it drop off sooner');
+ const poked={...idle,clicks:12};
+ for(const event of ['again','missed','forgive','nightWake','fond'] as const){const s=interact(poked,event,300000);assert.ok(speechFor({...s,phase:'hello'}).text,`${event} still speaks while the ladder is at the top`);}
+});
