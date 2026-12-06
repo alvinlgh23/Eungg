@@ -21,6 +21,18 @@
         "3003"
       ],
       "port": 3003
+    },
+    {
+      "name": "eungg-worker",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start:vinext",
+        "--",
+        "--port",
+        "4173"
+      ],
+      "port": 4173
     }
   ]
 }

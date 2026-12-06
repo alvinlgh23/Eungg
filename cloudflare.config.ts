@@ -3,6 +3,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "eungg-living-room",
+    domains: ["www.eungg.com", "eungg.com"],
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-15",
     assets: {

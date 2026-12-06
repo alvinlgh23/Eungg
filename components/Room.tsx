@@ -7,6 +7,11 @@ import Backdrop from './Backdrop';
 import {WindowView,GlowPool,LampSpot} from './Atmosphere';
 import {DAYLIGHT,type DayPart} from '@/character/clock';
 import {Line,Text} from '@react-three/drei';
+import {configureTextBuilder} from 'troika-three-text';
+// Lay out text on the main thread. troika's worker serialises functions into a blob, and the
+// Vite/vinext (Cloudflare) build leaves a `window` reference in them, which kills the scene. The
+// room only sets a few words, so the worker buys nothing here.
+configureTextBuilder({useWorker:false});
 // Self-hosted font: avoids drei/troika's default third-party CDN font lookup.
 const roomFont='/fonts/nunito-sans-600.ttf';
 /** The sticky note keeps score of how hard the visitor has been poking, and never improves. */
