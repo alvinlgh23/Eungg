@@ -11,3 +11,26 @@
 .night .explore>summary{color:#d9d3d0;text-shadow:0 1px 6px #14151dcc;border-bottom-color:#d9d3d059}
 .night .language select,.night .settings>summary{color:#f1ece7;background:#ffffff1f;border-color:#ffffff47}
 .night .spatial-speech{color:#f6f1ed;text-shadow:0 1px 2px #14151d,0 0 10px #14151db3,0 0 22px #14151d80}
+/* The laptop's screen: a dark, glowing window over the room. */
+.laptop-screen{margin:auto auto max(72px,9svh);padding:0;border:0;background:none;width:min(440px,calc(100vw - 32px));max-height:min(78svh,620px);color:#eee6e9;overflow:visible}
+.laptop-screen::backdrop{background:#2a252e40}
+.laptop-screen[open]{animation:screen-on 260ms ease-out}
+@keyframes screen-on{0%{opacity:0;transform:scale(.96) translateY(8px)}100%{opacity:1;transform:none}}
+.laptop-frame{display:flex;flex-direction:column;max-height:inherit;background:linear-gradient(180deg,#36313b,#2b2730);border:8px solid #6b666e;border-radius:20px;box-shadow:0 0 0 1px #ffffff1f inset,0 18px 60px #1d1a2066,0 0 40px #b9a8d633;padding:14px 18px 18px}
+.laptop-bar{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #ffffff14}
+.laptop-dots{display:flex;gap:6px}.laptop-dots i{width:9px;height:9px;border-radius:50%;background:#5c5661}.laptop-dots i:first-child{background:#b9a8d6}
+.laptop-bar h2{flex:1;margin:0;font-size:13px;font-weight:600;letter-spacing:.3px;color:#cfc6d3;font-family:ui-monospace,'SF Mono',Menlo,monospace}
+.laptop-close{background:none;border:0;width:44px;height:44px;margin:-10px -12px -10px 0;font-size:22px;color:#cfc6d3}
+.laptop-intro{margin:12px 0 10px;font-size:12px;color:#a79eab;letter-spacing:.2px}
+.laptop-list{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.laptop-list a,.laptop-soon{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px 44px 14px 14px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff12;text-decoration:none;color:inherit}
+.laptop-list a:hover,.laptop-list a:focus-visible{background:#b9a8d62e;border-color:#b9a8d666}
+.laptop-soon{opacity:.62}
+.laptop-title{font-size:15px;font-weight:700}
+.laptop-blurb{font-size:12px;color:#b5acb8;line-height:1.5}
+.laptop-tag{position:absolute;top:14px;right:12px;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#b9a8d6}
+.laptop-go{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#b9a8d6}
+.laptop-empty{font-size:13px;color:#a79eab;margin:18px 0}
+.laptop-shut{margin-top:14px;align-self:flex-start;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ffffff2e;background:#ffffff0f;color:#eee6e9;font-size:13px}
+.laptop-shut:hover{background:#ffffff1f}
+.laptop-screen :focus-visible{outline-color:#b9a8d6}
