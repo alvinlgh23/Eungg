@@ -39,3 +39,20 @@ New behaviours can be added without rebaking:
 ## Blender
 
 Blender was not installed or used. A Blender-sculpted asset could still go beyond this one, especially for real knit geometry and fur. It would have to keep the same node names and frames, and pass the same tests in `tests/characters.test.ts`.
+
+## Blender props
+
+Room props are being remodelled in Blender, one GLB per prop. The shared modelling, baking and export code is in `scripts/blender/common.py`. Each script builds the prop, bakes ambient occlusion into its colour texture with Cycles, and exports a meshopt-compressed GLB. Only occlusion is baked, because the lamp and daylight are live. Run it headless:
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b -P scripts/blender/mug.py -- --preview out.png
+```
+
+| Prop | Script | File |
+| --- | --- | --- |
+| Mug | `scripts/blender/mug.py` | `mug.glb` (~180 KB) |
+| Floor lamp | `scripts/blender/lamp.py` | `lamp.glb` (~135 KB). The diffuser disc and the light stay live in `Room.tsx`, and the `ShadeInner` material glows when the lamp is on. |
+| Laptop | `scripts/blender/laptop.py` | `laptop.glb` (~190 KB). Two nodes: `LaptopBase` and `LaptopLid`. The lid is built around its hinge pivot, so `Room.tsx` still animates it. `Keys` and `Screen` glow when the laptop is open. |
+| Book stack | `scripts/blender/books.py` | `books.glb` (~165 KB). Three hardcovers under the mug, deliberately unsquared, one turned pages-out with a bookmark left in. Not a shelf: the shelf was removed with the 2026-11-15 room redesign. The top cover ends at y=.50, where the mug's base sits. |
+
+`components/Props.tsx` loads them, and the old procedural prop stays as the loading and error fallback.

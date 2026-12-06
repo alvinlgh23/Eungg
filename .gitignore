@@ -16,3 +16,6 @@ coverage/
 .vinext/
 .cloudflare/
 .next-dev/
+
+# Python bytecode from scripts/blender
+__pycache__/
